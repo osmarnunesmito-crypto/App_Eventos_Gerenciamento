@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão de Orçamentos</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --olive:#556B2F;
+    --olive-dark:#3E5220;
+    --olive-light:#6B8E23;
+    --gold:#D4AF37;
+    --white:#FFFFFF;
+    --verde:#2E7D32;
+    --laranja:#E67E22;
+    --vermelho:#C0392B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;font-family:'Segoe UI',Arial,sans-serif;
+    background:var(--olive-dark);color:var(--white);
+  }
+  header{
+    background:var(--olive);padding:14px 20px;
+    display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+    justify-content:space-between;border-bottom:3px solid var(--gold);
+    position:sticky;top:0;z-index:10;
+  }
+  header h1{font-size:1.2rem;margin:0;color:var(--gold);}
+  header h1 i{margin-right:8px;}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;}
+  .tab-btn{
+    background:transparent;border:2px solid var(--gold);color:var(--white);
+    padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:600;
+    transition:.2s;
+  }
+  .tab-btn.active,.tab-btn:hover{background:var(--gold);color:var(--olive-dark);}
+  .container{padding:16px;max-width:1200px;margin:0 auto;}
+  .toolbar{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    background:var(--olive);padding:12px;border-radius:10px;margin-bottom:16px;
+    border:1px solid var(--gold);
+  }
+  select,input,button{
+    padding:8px 10px;border-radius:6px;border:1px solid var(--gold);
+    background:var(--olive-dark);color:var(--white);font-size:0.9rem;
+  }
+  select option{background:var(--olive-dark);color:var(--white);}
+  button.gold{
+    background:var(--gold);color:var(--olive-dark);font-weight:700;
+    border:none;cursor:pointer;transition:.2s;
+  }
+  button.gold:hover{background:#e6c34c;}
+  button.danger{background:#a33;color:var(--white);border:none;cursor:pointer;}
+  button.danger:hover{background:#c44;}
+  .cards{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:14px;margin-bottom:20px;
+  }
+  .card{
+    background:var(--olive);border:1px solid var(--gold);border-radius:10px;
+    padding:16px;text-align:center;
+  }
+  .card i{font-size:1.6rem;color:var(--gold);margin-bottom:6px;display:block;}
+  .card .value{font-size:1.4rem;font-weight:700;color:var(--white);}
+  .card .label{font-size:0.8rem;color:var(--gold);}
+  .card.status-em-analise i{color:var(--laranja);}
+  .card.status-fechado i{color:var(--verde);}
+  .card.status-desistiu i{color:var(--vermelho);}
+  .chart-box{
+    background:var(--olive);border:1px solid var(--gold);border-radius:10px;
+    padding:14px;margin-bottom:20px;height:320px;
+  }
+  table{width:100%;border-collapse:collapse;background:var(--olive);border-radius:10px;overflow:hidden;}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid var(--olive-dark);font-size:0.9rem;}
+  th{background:var(--olive-dark);color:var(--gold);}
+  tr:hover{background:var(--olive-light);}
+  .actions button{margin-right:4px;padding:5px 8px;}
+  .empty{text-align:center;padding:40px;color:var(--gold);}
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;
+    align-items:center;justify-content:center;z-index:50;
+    padding:20px;
+  }
+  .modal{
+    background:var(--olive-dark);border:2px solid var(--gold);border-radius:12px;
+    padding:20px;width:100%;max-width:420px;
+    max-height:90vh;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .modal h2{color:var(--gold);margin-top:0;}
+  .modal label{display:block;margin:10px 0 4px;font-size:0.85rem;color:var(--gold);}
+  .modal label.sub{font-size:0.75rem;margin:4px 0 2px;}
+  .modal input, .modal select{width:100%;font-size:1rem;padding:10px;}
+  .modal-actions{
+    display:flex;justify-content:flex-end;gap:8px;margin-top:16px;
+    position:sticky;bottom:0;background:var(--olive-dark);padding-top:10px;
+  }
+  .form-row{display:flex;gap:10px;}
+  .form-row > div{flex:1;}
+
+  .badge{
+    background:var(--gold);color:var(--olive-dark);padding:3px 8px;
+    border-radius:12px;font-size:0.75rem;font-weight:700;
+  }
+  .status-select{
+    font-weight:700;border-width:2px;cursor:pointer;padding:5px 8px;
+    border-radius:6px;color:#fff !important;
+  }
+  .status-select option{color:#fff;background:var(--olive-dark);}
+  .status-em-analise-bg{background:var(--laranja) !important;border-color:var(--laranja) !important;}
+  .status-fechado-bg{background:var(--verde) !important;border-color:var(--verde) !important;}
+  .status-desistiu-bg{background:var(--vermelho) !important;border-color:var(--vermelho) !important;}
+  .hidden{display:none !important;}
+
+  @media (max-width:700px){
+    table thead{display:none;}
+    table, table tbody, table tr, table td{display:block;width:100%;}
+    table tr{margin-bottom:10px;border:1px solid var(--gold);border-radius:8px;}
+    table td{border-bottom:none;padding:6px 10px;}
+    table td::before{content:attr(data-label);font-weight:700;color:var(--gold);display:block;font-size:0.75rem;}
+
+    .actions{display:flex;gap:8px;}
+    .actions button{
+      min-width:44px;min-height:44px;font-size:1rem;
+      display:flex;align-items:center;justify-content:center;
+      padding:0;
+    }
+    .status-select{min-height:40px;font-size:0.95rem;}
+    .form-row{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><i class="fa-solid fa-calendar-check"></i>Gestão de Orçamentos</h1>
+  <div class="tabs">
+    <button class="tab-btn active" id="btnEmpresaA">SMM</button>
+    <button class="tab-btn" id="btnEmpresaB">Simone Nunes</button>
+    <button class="tab-btn" id="btnConsolidado"><i class="fa-solid fa-layer-group"></i> Consolidado</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="toolbar">
+    <select id="filtroMes">
+      <option value="">Todos os meses</option>
+    </select>
+    <select id="filtroStatus">
+      <option value="">Todos os status</option>
+      <option value="Em Análise">Em Análise</option>
+      <option value="Fechado">Fechado</option>
+      <option value="Desistiu">Desistiu</option>
+    </select>
+    <button class="gold" id="btnNovo"><i class="fa-solid fa-plus"></i> Novo Evento</button>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="cards" id="dashboardCards"></div>
+  <div class="chart-box"><canvas id="chartMensal"></canvas></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Horário</th>
+        <th>Empresa</th>
+        <th>Contato</th>
+        <th>Local</th>
+        <th>Pessoas</th>
+        <th>Serviço</th>
+        <th>Valor</th>
+        <th>Status</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody id="tabelaCorpo"></tbody>
+  </table>
+  <div class="empty hidden" id="vazio"><i class="fa-solid fa-inbox fa-2x"></i><p>Nenhum orçamento encontrado.</p></div>
+</div>
+
+<!-- Modal CRUD -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitulo"><i class="fa-solid fa-file-pen"></i> Evento</h2>
+    <input type="hidden" id="fId">
+
+    <label>Data do Evento</label>
+    <input type="date" id="fData">
+
+    <label>Horário do Evento</label>
+    <div class="form-row">
+      <div>
+        <label class="sub">Início</label>
+        <select id="fHorarioInicio"></select>
+      </div>
+      <div>
+        <label class="sub">Término</label>
+        <select id="fHorarioFim"></select>
+      </div>
+    </div>
+
+    <label>Empresa</label>
+    <input type="text" id="fEmpresa">
+
+    <label>Pessoa de Contato</label>
+    <input type="text" id="fContato">
+
+    <label>Local/Endereço</label>
+    <input type="text" id="fLocal">
+
+    <div class="form-row">
+      <div>
+        <label>Quantidade de Pessoas</label>
+        <input type="number" id="fPessoas" min="0" placeholder="Ex: 100">
+      </div>
+      <div>
+        <label>Valor do Evento (R$)</label>
+        <input type="number" step="0.01" id="fValor">
+      </div>
+    </div>
+
+    <label>Tipo de Serviço</label>
+    <select id="fTipoServico">
+      <option value="Coffee-break">Coffee-break</option>
+      <option value="Café da Manhã">Café da Manhã</option>
+      <option value="Brunch">Brunch</option>
+      <option value="Almoço">Almoço</option>
+      <option value="Jantar">Jantar</option>
+      <option value="Coquetel">Coquetel</option>
+      <option value="Outros">Outros</option>
+    </select>
+
+    <label>Status do Evento</label>
+    <select id="fStatus">
+      <option value="Em Análise">Em Análise</option>
+      <option value="Fechado">Fechado</option>
+      <option value="Desistiu">Desistiu</option>
+    </select>
+
+    <div class="modal-actions">
+      <button class="danger" id="btnCancelar">Cancelar</button>
+      <button class="gold" id="btnSalvar"><i class="fa-solid fa-save"></i> Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- IndexedDB ----------
+const DB_NAME = "OrcamentosDB";
+let db;
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e)=>{
+      const d = e.target.result;
+      ["empresaA","empresaB"].forEach(store=>{
+        if(!d.objectStoreNames.contains(store)){
+          const os = d.createObjectStore(store,{keyPath:"id",autoIncrement:true});
+          os.createIndex("data","data");
+        }
+      });
+    };
+    req.onsuccess = (e)=>{ db = e.target.result; resolve(db); };
+    req.onerror = (e)=>reject(e);
+  });
+}
+function getStore(nome, mode="readonly"){
+  return db.transaction(nome, mode).objectStore(nome);
+}
+function addRecord(store, obj){
+  return new Promise((res,rej)=>{
+    const r = getStore(store,"readwrite").add(obj);
+    r.onsuccess = ()=>res(r.result);
+    r.onerror = rej;
+  });
+}
+function putRecord(store, obj){
+  return new Promise((res,rej)=>{
+    const r = getStore(store,"readwrite").put(obj);
+    r.onsuccess = ()=>res(r.result);
+    r.onerror = rej;
+  });
+}
+function deleteRecord(store, id){
+  return new Promise((res,rej)=>{
+    const r = getStore(store,"readwrite").delete(id);
+    r.onsuccess = ()=>res();
+    r.onerror = rej;
+  });
+}
+function getAllRecords(store){
+  return new Promise((res,rej)=>{
+    const r = getStore(store).getAll();
+    r.onsuccess = ()=>res(r.result);
+    r.onerror = rej;
+  });
+}
+
+// ---------- Estado ----------
+let empresaAtual = "empresaA";
+let filtroMesAtual = "";
+let filtroStatusAtual = "";
+let chart;
+
+// ---------- Utilitários de Status ----------
+function classeStatus(status){
+  if(status === "Fechado") return "status-fechado-bg";
+  if(status === "Desistiu") return "status-desistiu-bg";
+  return "status-em-analise-bg";
+}
+
+function labelEmpresa(k){
+  return k==="empresaA" ? "SMM" : k==="empresaB" ? "Simone Nunes" : "Consolidado";
+}
+
+// ---------- Horários (menu suspenso de 30 em 30 min) ----------
+function popularSelectsHorario(){
+  const inicio = document.getElementById("fHorarioInicio");
+  const fim = document.getElementById("fHorarioFim");
+  let opcoes = "";
+  for(let h=0; h<24; h++){
+    for(let m=0; m<60; m+=30){
+      const hh = String(h).padStart(2,"0");
+      const mm = String(m).padStart(2,"0");
+      const label = `${hh}h${mm}`;
+      opcoes += `<option value="${label}">${label}</option>`;
+    }
+  }
+  inicio.innerHTML = opcoes;
+  fim.innerHTML = opcoes;
+}
+
+// ---------- Tabs ----------
+document.getElementById("btnEmpresaA").addEventListener("click", ()=>trocarAba("empresaA"));
+document.getElementById("btnEmpresaB").addEventListener("click", ()=>trocarAba("empresaB"));
+document.getElementById("btnConsolidado").addEventListener("click", ()=>trocarAba("consolidado"));
+
+function trocarAba(k){
+  empresaAtual = k;
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById(k==="empresaA"?"btnEmpresaA":k==="empresaB"?"btnEmpresaB":"btnConsolidado").classList.add("active");
+  render();
+}
+
+// ---------- Filtros ----------
+document.getElementById("filtroMes").addEventListener("change", (e)=>{
+  filtroMesAtual = e.target.value;
+  render();
+});
+document.getElementById("filtroStatus").addEventListener("change", (e)=>{
+  filtroStatusAtual = e.target.value;
+  render();
+});
+
+function popularFiltroMeses(registros){
+  const sel = document.getElementById("filtroMes");
+  const atual = sel.value;
+  const meses = new Set();
+  registros.forEach(r=>{ if(r.data) meses.add(r.data.slice(0,7)); });
+  const ordenado = [...meses].sort().reverse();
+  sel.innerHTML = '<option value="">Todos os meses</option>' +
+    ordenado.map(m=>{
+      const [ano,mes] = m.split("-");
+      const nomes = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+      return `<option value="${m}">${nomes[parseInt(mes)-1]}/${ano}</option>`;
+    }).join("");
+  sel.value = atual;
+}
+
+// ---------- CRUD Modal ----------
+document.getElementById("btnNovo").addEventListener("click", ()=>abrirModal());
+document.getElementById("btnCancelar").addEventListener("click", fecharModal);
+
+function abrirModal(registro=null){
+  if(empresaAtual === "consolidado"){ alert("Selecione SMM ou Simone Nunes para cadastrar."); return; }
+  document.getElementById("modalOverlay").style.display = "flex";
+  document.getElementById("fId").value = registro?.id ?? "";
+  document.getElementById("fData").value = registro?.data ?? "";
+
+  // Horário: separa "08h00 às 18h00" em início e fim para os selects
+  if(registro?.horario && registro.horario.includes(" às ")){
+    const [ini, fimH] = registro.horario.split(" às ");
+    document.getElementById("fHorarioInicio").value = ini.trim();
+    document.getElementById("fHorarioFim").value = fimH.trim();
+  } else {
+    document.getElementById("fHorarioInicio").value = "08h00";
+    document.getElementById("fHorarioFim").value = "18h00";
+  }
+
+  document.getElementById("fEmpresa").value = registro?.empresa ?? "";
+  document.getElementById("fContato").value = registro?.contato ?? "";
+  document.getElementById("fLocal").value = registro?.local ?? "";
+  document.getElementById("fPessoas").value = registro?.pessoas ?? "";
+  document.getElementById("fValor").value = registro?.valor ?? "";
+  document.getElementById("fTipoServico").value = registro?.tipoServico ?? "Outros";
+  document.getElementById("fStatus").value = registro?.status ?? "Em Análise";
+  document.getElementById("modalTitulo").innerHTML = registro
+    ? '<i class="fa-solid fa-file-pen"></i> Editar Evento'
+    : '<i class="fa-solid fa-calendar-plus"></i> Novo Evento';
+}
+function fecharModal(){ document.getElementById("modalOverlay").style.display = "none"; }
+
+document.getElementById("btnSalvar").addEventListener("click", async ()=>{
+  const id = document.getElementById("fId").value;
+  const horarioIni = document.getElementById("fHorarioInicio").value;
+  const horarioFim = document.getElementById("fHorarioFim").value;
+  const obj = {
+    data: document.getElementById("fData").value,
+    horario: `${horarioIni} às ${horarioFim}`,
+    empresa: document.getElementById("fEmpresa").value.trim(),
+    contato: document.getElementById("fContato").value.trim(),
+    local: document.getElementById("fLocal").value.trim(),
+    pessoas: parseInt(document.getElementById("fPessoas").value) || 0,
+    valor: parseFloat(document.getElementById("fValor").value) || 0,
+    tipoServico: document.getElementById("fTipoServico").value,
+    status: document.getElementById("fStatus").value
+  };
+  if(id){
+    obj.id = parseInt(id);
+    await putRecord(empresaAtual, obj);
+  }else{
+    await addRecord(empresaAtual, obj);
+  }
+  fecharModal();
+  await render();
+});
+
+async function editar(id){
+  const reg = await new Promise(res=>{
+    const r = getStore(empresaAtual).get(id);
+    r.onsuccess = ()=>res(r.result);
+  });
+  abrirModal(reg);
+}
+
+async function excluir(id){
+  if(!confirm("Excluir este evento?")) return;
+  await deleteRecord(empresaAtual, id);
+  await render();
+}
+
+async function alterarStatus(id, novoStatus){
+  if(empresaAtual === "consolidado"){ alert("Mude para a aba SMM ou Simone Nunes para editar o status."); await render(); return; }
+  const confirmar = confirm(`Confirmar mudança de status para "${novoStatus}"?`);
+  if(!confirmar){ await render(); return; }
+  const reg = await new Promise(res=>{
+    const r = getStore(empresaAtual).get(id);
+    r.onsuccess = ()=>res(r.result);
+  });
+  if(reg){
+    reg.status = novoStatus;
+    await putRecord(empresaAtual, reg);
+  }
+  await render();
+}
+
+// ---------- Render ----------
+async function carregarRegistros(){
+  if(empresaAtual === "consolidado"){
+    const a = await getAllRecords("empresaA");
+    const b = await getAllRecords("empresaB");
+    return [...a.map(x=>({...x,origem:"SMM"})), ...b.map(x=>({...x,origem:"Simone Nunes"}))];
+  }
+  return getAllRecords(empresaAtual);
+}
+
+async function render(){
+  let registros = await carregarRegistros();
+  registros.forEach(r=>{
+    if(!r.status) r.status = "Em Análise";
+    if(!r.tipoServico) r.tipoServico = "Outros";
+    if(r.pessoas === undefined) r.pessoas = 0;
+    if(!r.horario) r.horario = "";
+  });
+  popularFiltroMeses(registros);
+
+  if(filtroMesAtual){
+    registros = registros.filter(r=>r.data && r.data.slice(0,7) === filtroMesAtual);
+  }
+  if(filtroStatusAtual){
+    registros = registros.filter(r=>r.status === filtroStatusAtual);
+  }
+
+  registros.sort((a,b)=> (b.data||"").localeCompare(a.data||""));
+
+  renderTabela(registros);
+  renderDashboard(registros);
+}
+
+function formatarData(iso){
+  if(!iso) return "-";
+  const [a,m,d] = iso.split("-");
+  return `${d}/${m}/${a}`;
+}
+function formatarMoeda(v){
+  return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+
+function renderTabela(registros){
+  const corpo = document.getElementById("tabelaCorpo");
+  const vazio = document.getElementById("vazio");
+  corpo.innerHTML = "";
+  if(registros.length === 0){ vazio.classList.remove("hidden"); return; }
+  vazio.classList.add("hidden");
+
+  registros.forEach(r=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td data-label="Data"><i class="fa-solid fa-calendar-day"></i> ${formatarData(r.data)}</td>
+      <td data-label="Horário"><i class="fa-solid fa-clock"></i> ${r.horario||"-"}</td>
+      <td data-label="Empresa"><i class="fa-solid fa-building"></i> ${r.empresa||"-"} ${r.origem?`<span class="badge">${r.origem}</span>`:""}</td>
+      <td data-label="Contato"><i class="fa-solid fa-user"></i> ${r.contato||"-"}</td>
+      <td data-label="Local"><i class="fa-solid fa-location-dot"></i> ${r.local||"-"}</td>
+      <td data-label="Pessoas"><i class="fa-solid fa-users"></i> ${r.pessoas||"-"}</td>
+      <td data-label="Serviço"><i class="fa-solid fa-utensils"></i> ${r.tipoServico||"-"}</td>
+      <td data-label="Valor"><i class="fa-solid fa-sack-dollar"></i> ${formatarMoeda(r.valor||0)}</td>
+      <td data-label="Status">
+        <select class="status-select ${classeStatus(r.status)}"
+          ${empresaAtual==="consolidado" ? "disabled" : ""}
+          onchange="alterarStatus(${r.id}, this.value)">
+          <option value="Em Análise" ${r.status==="Em Análise"?"selected":""}>Em Análise</option>
+          <option value="Fechado" ${r.status==="Fechado"?"selected":""}>Fechado</option>
+          <option value="Desistiu" ${r.status==="Desistiu"?"selected":""}>Desistiu</option>
+        </select>
+      </td>
+      <td data-label="Ações" class="actions">
+        ${empresaAtual!=="consolidado" ? `
+        <button class="gold" onclick="editar(${r.id})"><i class="fa-solid fa-pen"></i></button>
+        <button class="danger" onclick="excluir(${r.id})"><i class="fa-solid fa-trash"></i></button>` : "-"}
+      </td>`;
+    corpo.appendChild(tr);
+  });
+}
+
+function renderDashboard(registros){
+  const total = registros.length;
+  const somaValores = registros.reduce((s,r)=>s+(r.valor||0),0);
+  const media = total ? somaValores/total : 0;
+
+  const qtdAnalise = registros.filter(r=>r.status==="Em Análise").length;
+  const qtdFechado = registros.filter(r=>r.status==="Fechado").length;
+  const qtdDesistiu = registros.filter(r=>r.status==="Desistiu").length;
+  const valorFechado = registros.filter(r=>r.status==="Fechado").reduce((s,r)=>s+(r.valor||0),0);
+
+  document.getElementById("dashboardCards").innerHTML = `
+    <div class="card"><i class="fa-solid fa-calendar-check"></i>
+      <div class="value">${total}</div><div class="label">Eventos</div></div>
+    <div class="card"><i class="fa-solid fa-sack-dollar"></i>
+      <div class="value">${formatarMoeda(somaValores)}</div><div class="label">Valor Total</div></div>
+    <div class="card"><i class="fa-solid fa-chart-line"></i>
+      <div class="value">${formatarMoeda(media)}</div><div class="label">Valor Médio</div></div>
+    <div class="card status-em-analise"><i class="fa-solid fa-hourglass-half"></i>
+      <div class="value">${qtdAnalise}</div><div class="label">Em Análise</div></div>
+    <div class="card status-fechado"><i class="fa-solid fa-circle-check"></i>
+      <div class="value">${qtdFechado}</div><div class="label">Fechados (${formatarMoeda(valorFechado)})</div></div>
+    <div class="card status-desistiu"><i class="fa-solid fa-circle-xmark"></i>
+      <div class="value">${qtdDesistiu}</div><div class="label">Desistiu</div></div>
+  `;
+
+  const agrupado = {};
+  registros.forEach(r=>{
+    if(!r.data) return;
+    const mes = r.data.slice(0,7);
+    agrupado[mes] = (agrupado[mes]||0) + (r.valor||0);
+  });
+  const labels = Object.keys(agrupado).sort();
+  const valores = labels.map(l=>agrupado[l]);
+
+  if(chart) chart.destroy();
+  chart = new Chart(document.getElementById("chartMensal"), {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        label: "Valor por mês (R$)",
+        data: valores,
+        backgroundColor: "#D4AF37",
+        borderColor: "#556B2F",
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:"#fff" } } },
+      scales:{
+        x:{ ticks:{ color:"#fff" }, grid:{ color:"#3E5220" } },
+        y:{ ticks:{ color:"#fff" }, grid:{ color:"#3E5220" } }
+      }
+    }
+  });
+}
+
+// ---------- Init ----------
+popularSelectsHorario();
+openDB().then(render);
+</script>
+</body>
+</html>
